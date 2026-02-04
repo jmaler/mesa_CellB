@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cell Conveyor</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: #0a1015;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+    #game-container {
+      position: relative;
+      width: 100%;
+      max-width: 900px;
+      aspect-ratio: 4/3;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <!-- Phaser canvas inserted here -->
+
+    <div id="ui-overlay">
+      <!-- Menu Screen -->
+      <div id="menu-screen" class="screen">
+        <h1 class="title">CELL CONVEYOR</h1>
+        <p class="subtitle">Build your cellular factory</p>
+        <div class="menu-buttons">
+          <button class="btn btn-primary btn-lg" id="btn-play">PLAY</button>
+          <button class="btn btn-secondary" id="btn-how-to-play">HOW TO PLAY</button>
+        </div>
+      </div>
+
+      <!-- Level Select Screen -->
+      <div id="level-select-screen" class="screen hidden">
+        <button class="btn btn-back" id="btn-back-to-menu">&lt; BACK</button>
+        <h2 class="title-md">WORLD 1: ENERGY</h2>
+        <p class="subtitle">Cellular Respiration</p>
+        <div class="level-grid" id="level-grid">
+          <!-- Level cards injected by JS -->
+        </div>
+      </div>
+
+      <!-- Game UI (shown during gameplay) -->
+      <div id="game-ui" class="hidden">
+        <button class="btn btn-back" id="btn-back-to-levels">&lt; BACK</button>
+
+        <div id="info-panel">
+          <h3 class="level-name" id="ui-level-name"></h3>
+          <div class="section">
+            <div class="section-label">GOAL</div>
+            <div class="goal-text" id="ui-goal-text">0 / 50 ATP</div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="ui-goal-progress"></div>
+            </div>
+          </div>
+          <div class="section">
+            <div class="section-label">RESOURCES</div>
+            <div class="resource-row atp" id="ui-atp">ATP: 0</div>
+            <div class="resource-row proteins" id="ui-proteins">Proteins: 0</div>
+            <div class="resource-row waste" id="ui-waste">Waste: 0 / 100</div>
+          </div>
+          <div class="section">
+            <div class="section-label">TIME</div>
+            <div class="time-display" id="ui-time">0:00</div>
+          </div>
+          <div class="section events-section hidden" id="events-section">
+            <div class="section-label">EVENTS</div>
+            <div class="events-list" id="ui-events"></div>
+          </div>
+        </div>
+
+        <div id="build-palette">
+          <!-- Tool buttons injected by JS -->
+        </div>
+      </div>
+
+      <!-- Victory Modal -->
+      <div id="victory-overlay" class="hidden">
+        <div class="modal">
+          <h2 class="title-md">LEVEL COMPLETE!</h2>
+          <div class="victory-time" id="victory-time">Time: 0:00</div>
+          <div class="victory-optimal" id="victory-optimal">Optimal: 0:00</div>
+          <div class="stars" id="victory-stars">
+            <span class="star">&#9734;</span>
+            <span class="star">&#9734;</span>
+            <span class="star">&#9734;</span>
+          </div>
+          <div class="modal-buttons">
+            <button class="btn btn-secondary" id="btn-levels">LEVELS</button>
+            <button class="btn btn-primary" id="btn-next">NEXT</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
