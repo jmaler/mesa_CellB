@@ -1,0 +1,48 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Base styles */
+* {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0a1015;
+}
+
+/* Custom utility classes */
+@layer components {
+  .btn {
+    @apply font-sans px-6 py-3 rounded-md cursor-pointer transition-all duration-150 border-2 bg-transparent;
+  }
+
+  .btn-primary {
+    @apply bg-bg-surface border-primary text-primary hover:bg-bg-elevated;
+  }
+
+  .btn-secondary {
+    @apply bg-transparent border-grid-border text-text-dim hover:border-primary hover:text-primary;
+  }
+
+  .btn-lg {
+    @apply text-2xl px-10 py-4 min-w-[200px];
+  }
+}
+
+/* Mobile touch targets */
+@media (pointer: coarse) {
+  .btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .tool-btn {
+    min-width: 48px;
+    min-height: 54px;
+  }
+}

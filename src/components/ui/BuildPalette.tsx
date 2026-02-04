@@ -1,0 +1,101 @@
+import { useGameStore } from '../../stores/gameStore';
+import { BUILDING_DEFS } from '../../constants';
+import type { BuildingType } from '../../types';
+
+interface BuildPaletteProps {
+  availableBuildings: BuildingType[];
+}
+
+// SVG icons for tools
+const ToolIcons: Record<string, JSX.Element> = {
+  conveyor: (
+    <svg viewBox="0 0 24 24" fill="currentColor">
+      <path d="M4 12l8-8v5h8v6h-8v5z" />
+    </svg>
+  ),
+  splitter: (
+    <svg viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 4v6H4v4h8v6l8-8-8-8z" />
+      <path d="M12 2L4 12l8 10v-8h8v-4h-8V2z" opacity="0.5" />
+    </svg>
+  ),
+  merger: (
+    <svg viewBox="0 0 24 24" fill="currentColor">
+      <path d="M20 12l-8-8v5H4v6h8v5z" />
+    </svg>
+  ),
+  mitochondria: (
+    <svg viewBox="0 0 24 24" fill="currentColor">
+      <ellipse cx="12" cy="12" rx="10" ry="6" stroke="currentColor" strokeWidth="2" fill="none" />
+      <ellipse cx="12" cy="12" rx="7" ry="4" stroke="currentColor" strokeWidth="1" fill="none" />
+    </svg>
+  ),
+  delete: (
+    <svg viewBox="0 0 24 24" fill="currentColor">
+      <path d="M6 6l12 12M6 18L18 6" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  ),
+};
+
+export function BuildPalette({ availableBuildings }: BuildPaletteProps) {
+  const selectedTool = useGameStore((state) => state.selectedTool);
+  const setSelectedTool = useGameStore((state) => state.setSelectedTool);
+  const canAfford = useGameStore((state) => state.canAfford);
+
+  const tools: (BuildingType | 'delete')[] = [...availableBuildings, 'delete'];
+
+  const getToolLabel = (tool: BuildingType | 'delete') => {
+    if (tool === 'delete') return 'DELETE';
+    return BUILDING_DEFS[tool]?.name?.toUpperCase() || tool.toUpperCase();
+  };
+
+  const getToolCost = (tool: BuildingType | 'delete') => {
+    if (tool === 'delete') return '';
+    const def = BUILDING_DEFS[tool];
+    if (!def) return '';
+    if (def.cost.atp === 0 && def.cost.proteins === 0) return 'FREE';
+    const parts = [];
+    if (def.cost.atp > 0) parts.push(`${def.cost.atp} ATP`);
+    if (def.cost.proteins > 0) parts.push(`${def.cost.proteins} P`);
+    return parts.join(' + ');
+  };
+
+  const isAffordable = (tool: BuildingType | 'delete') => {
+    if (tool === 'delete') return true;
+    return canAfford(tool);
+  };
+
+  return (
+    <div className="absolute bottom-2 left-[30%] -translate-x-1/2 flex gap-2 bg-bg-surface border border-grid-border rounded-md px-3 py-2 pointer-events-auto">
+      {tools.map((tool, index) => {
+        const selected = selectedTool === tool;
+        const affordable = isAffordable(tool);
+
+        return (
+          <button
+            key={tool}
+            onClick={() => setSelectedTool(selected ? null : tool)}
+            disabled={!affordable}
+            className={`
+              w-16 h-[70px] flex flex-col items-center justify-center gap-1 p-1.5
+              rounded-sm border-2 cursor-pointer transition-all duration-150
+              ${selected ? 'bg-bg-surface border-primary' : 'bg-bg-elevated border-grid-border hover:bg-bg-surface'}
+              ${!affordable ? 'opacity-40' : ''}
+            `}
+            title={`${getToolLabel(tool)} (${index + 1})`}
+          >
+            <div className={`w-6 h-6 ${selected ? 'text-primary' : 'text-text-dim'}`}>
+              {ToolIcons[tool]}
+            </div>
+            <div className={`text-[9px] uppercase ${selected ? 'text-primary' : 'text-text-dim'}`}>
+              {getToolLabel(tool)}
+            </div>
+            {tool !== 'delete' && (
+              <div className="text-[8px] text-grid-border">{getToolCost(tool)}</div>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
