@@ -2,28 +2,49 @@
 
 ## Overview
 
-- **Format:** PNG-24 with alpha transparency
+- **Format:** PNG-24 with alpha transparency (or SVG for scalability)
 - **Base cell size:** 64×64 pixels
 - **Theme:** Dark biotech / cellular biology
 - **Style:** Clean, readable, with glow effects for active states
+
+## Current Implementation
+
+The game currently uses **procedural Konva shapes** for all graphics (see `src/components/canvas/BuildingLayer.tsx`). This document specifies image assets that can optionally replace the procedural graphics for a more polished look.
+
+### To Switch to Image Assets
+
+1. Place PNG/SVG files in `public/assets/`
+2. Use Konva's `Image` component in react-konva:
+
+```tsx
+import { Image } from 'react-konva';
+import useImage from 'use-image';
+
+function ConveyorSprite({ x, y, direction }: Props) {
+  const [image] = useImage(`/assets/conveyor-${direction}.png`);
+  return <Image image={image} x={x} y={y} />;
+}
+```
+
+3. Install the helper: `npm install use-image`
 
 ---
 
 ## Color Palette
 
-| Name | Hex | Usage |
-|------|-----|-------|
-| Background Deep | `#0a1015` | Canvas background |
-| Background Surface | `#1a2a35` | Grid cells |
-| Grid Border | `#2a3a45` | Cell borders |
-| Glucose | `#ffcc00` | Yellow - glucose resources |
-| Oxygen | `#00ccff` | Cyan - oxygen resources |
-| ATP | `#ffff00` | Bright yellow - ATP output |
-| Mitochondria | `#ff8800` | Orange - organelle |
-| Conveyor | `#556677` | Blue-gray - belt |
-| Splitter | `#00cccc` | Teal - splits flow |
-| Merger | `#cc00cc` | Magenta - merges flow |
-| Primary UI | `#00ff88` | Green - highlights |
+| Name | Hex | Tailwind Class | Usage |
+|------|-----|----------------|-------|
+| Background Deep | `#0a1015` | `bg-bg-deep` | Canvas background |
+| Background Surface | `#1a2a35` | `bg-bg-surface` | Grid cells |
+| Grid Border | `#2a3a45` | `border-grid-border` | Cell borders |
+| Glucose | `#ffcc00` | `text-glucose` | Yellow - glucose resources |
+| Oxygen | `#00ccff` | `text-oxygen` | Cyan - oxygen resources |
+| ATP | `#ffff00` | `text-atp` | Bright yellow - ATP output |
+| Mitochondria | `#ff8800` | `text-mitochondria` | Orange - organelle |
+| Conveyor | `#556677` | `text-conveyor` | Blue-gray - belt |
+| Splitter | `#00cccc` | `text-splitter` | Teal - splits flow |
+| Merger | `#cc00cc` | `text-merger` | Magenta - merges flow |
+| Primary UI | `#00ff88` | `text-primary` | Green - highlights |
 
 ---
 
@@ -167,3 +188,16 @@ public/
 - Directional buildings should have **clear visual indicators** (arrows, flow lines)
 - Particles should be **centered** in their canvas with glow extending to edges
 - Mitochondria should show **biological detail** (oval shape, internal folds)
+
+## Current Procedural Shapes (for reference)
+
+The current Konva shapes in `BuildingLayer.tsx`:
+
+| Building | Konva Shape | Key Visual |
+|----------|-------------|------------|
+| Conveyor | `Rect` + `Arrow` | Directional arrow on blue-gray background |
+| Splitter | `Rect` + `Circle` + 2× `Arrow` | Center dot with perpendicular output arrows |
+| Merger | `Rect` + `Circle` + `Arrow` | Center dot with single output arrow |
+| Mitochondria | `Ellipse` + inner `Ellipse` + `Rect` folds | Orange oval with cristae pattern |
+
+Ports use animated `Circle` components with `Konva.Animation` for the glow pulse effect.
