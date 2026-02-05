@@ -6,6 +6,7 @@ import { useGameStore } from '../../stores/gameStore';
 const PORT_COLORS: Record<string, string> = {
   glucose: '#ffcc00',
   oxygen: '#00ccff',
+  aminoAcid: '#66cc66',
 };
 
 function AnimatedPort({
@@ -45,7 +46,12 @@ function AnimatedPort({
 
   const color = PORT_COLORS[type] || '#ffffff';
   const radius = size * 0.4;
-  const label = type.charAt(0).toUpperCase() + type.slice(1);
+  const PORT_LABELS: Record<string, string> = {
+    glucose: 'Glucose',
+    oxygen: 'Oxygen',
+    aminoAcid: 'Amino Acid',
+  };
+  const label = PORT_LABELS[type] || type;
 
   return (
     <Group>

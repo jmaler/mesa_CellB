@@ -42,7 +42,7 @@ export function VictoryDialog({
   };
 
   return (
-    <div className="absolute inset-0 bg-black/70 flex items-center justify-center z-50">
+    <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
       <div className="bg-bg-surface border-2 border-primary rounded-lg p-8 flex flex-col items-center gap-4 min-w-[300px]">
         <h2 className="text-3xl text-primary">LEVEL COMPLETE!</h2>
 

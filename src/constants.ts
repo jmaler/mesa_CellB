@@ -15,12 +15,15 @@ export const COLORS = {
   OXYGEN: 0x00ccff,
   ATP: 0xffff00,
   WASTE: 0x666655,
+  AMINO_ACID: 0x66cc66,
+  RAW_PROTEIN: 0x9966ff,
 
   // Buildings
   MITOCHONDRIA: 0xff8800,
   CONVEYOR: 0x556677,
   SPLITTER: 0x00cccc,
   MERGER: 0xcc00cc,
+  RIBOSOME: 0x6699ff,
 
   // UI
   PRIMARY: 0x00ff88,
@@ -66,6 +69,14 @@ export const BUILDING_DEFS = {
     color: COLORS.MITOCHONDRIA,
     inputs: ['glucose', 'oxygen'] as const,
     production: { atp: 5, waste: 0.5 } // per tick at 2 ticks/sec
+  },
+  ribosome: {
+    name: 'Ribosome',
+    size: [1, 2] as [number, number],
+    cost: { atp: 20, proteins: 5 },
+    color: COLORS.RIBOSOME,
+    inputs: ['aminoAcid'] as const,
+    production: { rawProtein: 1, waste: 0.25 } // per tick at 2 ticks/sec
   }
 };
 
@@ -74,5 +85,7 @@ export const RESOURCE_COLORS: Record<string, number> = {
   glucose: COLORS.GLUCOSE,
   oxygen: COLORS.OXYGEN,
   atp: COLORS.ATP,
-  waste: COLORS.WASTE
+  waste: COLORS.WASTE,
+  aminoAcid: COLORS.AMINO_ACID,
+  rawProtein: COLORS.RAW_PROTEIN
 };

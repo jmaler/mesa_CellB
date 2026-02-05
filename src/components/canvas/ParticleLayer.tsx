@@ -6,6 +6,8 @@ const PARTICLE_COLORS: Record<string, string> = {
   oxygen: '#00ccff',
   atp: '#ffff00',
   waste: '#666655',
+  aminoAcid: '#66cc66',
+  rawProtein: '#9966ff',
 };
 
 export function ParticleLayer() {

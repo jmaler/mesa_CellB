@@ -2,16 +2,24 @@ import { useGameStore } from '../../stores/gameStore';
 import type { LevelConfig } from '../../types';
 import { WASTE_CAP } from '../../constants';
 
+const RESOURCE_LABELS: Record<string, string> = {
+  atp: 'ATP',
+  rawProtein: 'Proteins',
+};
+
 interface InfoPanelProps {
   level: LevelConfig;
+  onInfoClick: () => void;
+  onBack: () => void;
 }
 
-export function InfoPanel({ level }: InfoPanelProps) {
+export function InfoPanel({ level, onInfoClick, onBack }: InfoPanelProps) {
   const resources = useGameStore((state) => state.resources);
   const elapsedTime = useGameStore((state) => state.elapsedTime);
   const goalProgress = useGameStore((state) => state.goalProgress);
 
   const progressPercent = Math.min(100, (goalProgress / level.goal.amount) * 100);
+  const goalLabel = RESOURCE_LABELS[level.goal.resource] || level.goal.resource;
 
   // Format time as M:SS
   const formatTime = (seconds: number) => {
@@ -49,14 +57,25 @@ export function InfoPanel({ level }: InfoPanelProps) {
     return lines.join('\n');
   };
 
+  // Check if this level uses raw proteins
+  const showRawProtein = level.availableBuildings.includes('ribosome');
+
   return (
-    <div className="absolute right-2.5 top-12 w-44 bg-bg-surface border border-grid-border rounded-md p-4 flex flex-col gap-2.5 pointer-events-auto">
-      <h3 className="text-lg text-primary text-center m-0">{level.name}</h3>
+    <div className="w-48 bg-bg-surface border-l border-grid-border p-4 flex flex-col gap-2.5 h-full overflow-y-auto">
+      <div className="flex items-center justify-center gap-2">
+        <h3 className="text-lg text-primary text-center m-0">{level.name}</h3>
+        <button
+          onClick={onInfoClick}
+          className="w-6 h-6 rounded-full border border-primary text-primary text-xs flex items-center justify-center hover:bg-bg-elevated flex-shrink-0"
+        >
+          i
+        </button>
+      </div>
 
       <div className="flex flex-col gap-1">
         <div className="text-xs text-text-dim mt-2.5">GOAL</div>
         <div className="text-sm text-white">
-          {Math.floor(goalProgress)} / {level.goal.amount} ATP
+          {Math.floor(goalProgress)} / {level.goal.amount} {goalLabel}
         </div>
         <div className="w-full h-2.5 bg-grid-border rounded overflow-hidden">
           <div
@@ -70,6 +89,9 @@ export function InfoPanel({ level }: InfoPanelProps) {
         <div className="text-xs text-text-dim mt-2.5">RESOURCES</div>
         <div className="text-sm text-atp">ATP: {Math.floor(resources.atp)}</div>
         <div className="text-sm text-proteins">Proteins: {resources.proteins}</div>
+        {showRawProtein && (
+          <div className="text-sm text-raw-protein">Raw Protein: {Math.floor(resources.rawProtein)}</div>
+        )}
         <div className={`text-sm ${getWasteStatus()}`}>
           Waste: {Math.floor(resources.waste)} / {WASTE_CAP}
         </div>
@@ -88,6 +110,15 @@ export function InfoPanel({ level }: InfoPanelProps) {
           </div>
         </div>
       )}
+
+      <div className="mt-auto pt-4">
+        <button
+          className="btn btn-secondary text-sm w-full px-3 py-1.5"
+          onClick={onBack}
+        >
+          &lt; BACK
+        </button>
+      </div>
     </div>
   );
 }

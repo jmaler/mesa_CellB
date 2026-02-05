@@ -8,10 +8,10 @@ export interface GridPos {
 export type Direction = 'up' | 'down' | 'left' | 'right';
 
 // Resource types
-export type ResourceType = 'glucose' | 'oxygen' | 'atp' | 'waste';
+export type ResourceType = 'glucose' | 'oxygen' | 'atp' | 'waste' | 'aminoAcid' | 'rawProtein';
 
-// Building types for World 1
-export type BuildingType = 'conveyor' | 'splitter' | 'merger' | 'mitochondria';
+// Building types
+export type BuildingType = 'conveyor' | 'splitter' | 'merger' | 'mitochondria' | 'ribosome';
 
 // Tool selection (buildings + delete)
 export type ToolType = BuildingType | 'delete' | null;
@@ -36,7 +36,7 @@ export interface PortConfig {
 
 // Event configuration
 export interface EventConfig {
-  type: 'exercise' | 'meal';
+  type: 'exercise' | 'meal' | 'fasting';
   startTime: number; // seconds
   duration: number; // seconds
 }
@@ -45,14 +45,11 @@ export interface EventConfig {
 export interface LevelConfig {
   id: string;
   name: string;
+  description: string;
   gridWidth: number;
   gridHeight: number;
   availableBuildings: BuildingType[];
-  startingResources: {
-    atp: number;
-    proteins: number;
-    waste: number;
-  };
+  startingResources: ResourceState;
   ports: PortConfig[];
   preplacedBuildings: BuildingData[];
   goal: {
@@ -68,6 +65,7 @@ export interface ResourceState {
   atp: number;
   proteins: number;
   waste: number;
+  rawProtein: number;
 }
 
 // Particle for visual feedback

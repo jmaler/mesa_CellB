@@ -8,6 +8,8 @@ const COLORS = {
   merger: '#cc00cc',
   mitochondria: '#ff8800',
   mitochondriaActive: '#ffaa44',
+  ribosome: '#6699ff',
+  ribosomeActive: '#88bbff',
 };
 
 function ConveyorShape({
@@ -260,6 +262,62 @@ function MitochondriaShape({
   );
 }
 
+function RibosomeShape({
+  x,
+  y,
+  size,
+  isActive,
+}: {
+  x: number;
+  y: number;
+  size: number;
+  isActive: boolean;
+}) {
+  const width = size - 8;
+  const height = size * 2 - 8;
+  const centerX = x + size / 2;
+  const centerY = y + size;
+
+  return (
+    <Group>
+      {/* Large subunit */}
+      <Ellipse
+        x={centerX}
+        y={centerY + height * 0.12}
+        radiusX={width / 2}
+        radiusY={height * 0.3}
+        fill={isActive ? COLORS.ribosomeActive : COLORS.ribosome}
+        stroke={isActive ? '#aaddff' : '#4477cc'}
+        strokeWidth={2}
+      />
+      {/* Small subunit */}
+      <Ellipse
+        x={centerX}
+        y={centerY - height * 0.18}
+        radiusX={width * 0.38}
+        radiusY={height * 0.22}
+        fill={isActive ? COLORS.ribosomeActive : COLORS.ribosome}
+        stroke={isActive ? '#aaddff' : '#4477cc'}
+        strokeWidth={2}
+      />
+      {/* Label */}
+      <Text
+        x={x}
+        y={centerY + height / 2 - 14}
+        width={size}
+        text="Ribosome"
+        fontSize={10}
+        fill="#ffffff"
+        align="center"
+        shadowColor="#0a1015"
+        shadowBlur={2}
+        shadowOffsetX={1}
+        shadowOffsetY={1}
+      />
+    </Group>
+  );
+}
+
 export function BuildingLayer() {
   const grid = useGameStore((state) => state.grid);
   const buildings = useGameStore((state) => state.buildings);
@@ -309,6 +367,17 @@ export function BuildingLayer() {
       case 'mitochondria':
         buildingElements.push(
           <MitochondriaShape
+            key={building.id}
+            x={pixelX}
+            y={pixelY}
+            size={grid.cellSize}
+            isActive={building.isActive}
+          />
+        );
+        break;
+      case 'ribosome':
+        buildingElements.push(
+          <RibosomeShape
             key={building.id}
             x={pixelX}
             y={pixelY}

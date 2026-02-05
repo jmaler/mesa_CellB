@@ -10,7 +10,7 @@ import type {
   ResourceType,
   PortConfig,
 } from '../types';
-import { LEVELS, WORLD_1_LEVELS } from '../data/levels';
+import { LEVELS } from '../data/levels';
 import { BUILDING_DEFS, TICK_RATE, WASTE_CAP } from '../constants';
 
 // Grid data structure (pure logic, no rendering)
@@ -20,6 +20,8 @@ interface GridData {
   cellSize: number;
   offsetX: number;
   offsetY: number;
+  stageWidth: number;
+  stageHeight: number;
   cells: (string | null)[][]; // Building ID or null
 }
 
@@ -136,23 +138,33 @@ function createGrid(
   width: number,
   height: number,
   canvasWidth: number,
-  canvasHeight: number
+  canvasHeight: number,
+  portConfigs: PortConfig[]
 ): GridData {
-  const portPadding = 40;
-  const availableWidth = canvasWidth * 0.6 - portPadding * 2;
-  const availableHeight = canvasHeight - 120 - portPadding;
-  const cellSize = Math.floor(Math.min(availableWidth / width, availableHeight / height));
+  // Determine which edges have ports (need 1 cell of margin)
+  const hasLeft = portConfigs.some(p => p.edge === 'left');
+  const hasRight = portConfigs.some(p => p.edge === 'right');
+  const hasTop = portConfigs.some(p => p.edge === 'top');
+  const hasBottom = portConfigs.some(p => p.edge === 'bottom');
 
-  const gridWidth = cellSize * width;
-  const gridHeight = cellSize * height;
-  const offsetX = (availableWidth - gridWidth) / 2 + portPadding + 20;
-  const offsetY = (canvasHeight - gridHeight) / 2 + portPadding / 2;
+  const totalCols = width + (hasLeft ? 1 : 0) + (hasRight ? 1 : 0);
+  const totalRows = height + (hasTop ? 1 : 0) + (hasBottom ? 1 : 0);
+
+  const cellSize = Math.floor(Math.min(canvasWidth / totalCols, canvasHeight / totalRows));
+
+  // Stage sized to exactly fit grid + port margins
+  const stageWidth = totalCols * cellSize;
+  const stageHeight = totalRows * cellSize;
+
+  // Grid offset within the stage (port margin on left/top edges)
+  const offsetX = (hasLeft ? 1 : 0) * cellSize;
+  const offsetY = (hasTop ? 1 : 0) * cellSize;
 
   const cells: (string | null)[][] = Array(height)
     .fill(null)
     .map(() => Array(width).fill(null));
 
-  return { width, height, cellSize, offsetX, offsetY, cells };
+  return { width, height, cellSize, offsetX, offsetY, stageWidth, stageHeight, cells };
 }
 
 // Helper to create port state
@@ -286,8 +298,9 @@ function getInputCells(building: BuildingState): GridPos[] {
         inputs.push(getAdjacentPos(building.pos, dir));
       }
       break;
-    case 'mitochondria': {
-      const [w, h] = BUILDING_DEFS.mitochondria.size;
+    case 'mitochondria':
+    case 'ribosome': {
+      const [w, h] = BUILDING_DEFS[building.type].size;
       for (let dx = 0; dx < w; dx++) {
         inputs.push({ x: building.pos.x + dx, y: building.pos.y - 1 });
         inputs.push({ x: building.pos.x + dx, y: building.pos.y + h });
@@ -316,7 +329,7 @@ export const useGameStore = create<GameState>()(
       portPaths: new Map(),
       connectionsDirty: true,
       pathsDirty: true,
-      resources: { atp: 0, proteins: 0, waste: 0 },
+      resources: { atp: 0, proteins: 0, waste: 0, rawProtein: 0 },
       isRunning: false,
       isPaused: false,
       elapsedTime: 0,
@@ -335,7 +348,7 @@ export const useGameStore = create<GameState>()(
         const config = LEVELS[levelId];
         if (!config) return;
 
-        const grid = createGrid(config.gridWidth, config.gridHeight, canvasWidth, canvasHeight);
+        const grid = createGrid(config.gridWidth, config.gridHeight, canvasWidth, canvasHeight, config.ports);
         const ports = config.ports.map((p) => createPort(p, grid));
         const buildings = new Map<string, BuildingState>();
 
@@ -433,7 +446,7 @@ export const useGameStore = create<GameState>()(
         if (state.connectionsDirty) {
           connections = new Map();
           for (const [id, building] of buildings) {
-            if (building.type === 'mitochondria') {
+            if (building.type === 'mitochondria' || building.type === 'ribosome') {
               connections.set(id, new Set());
             }
           }
@@ -465,8 +478,10 @@ export const useGameStore = create<GameState>()(
           }
         }
 
-        // Input multiplier (meal event)
-        const inputMultiplier = activeEvents.has('meal') ? 2 : 1;
+        // Input multiplier (meal/fasting events)
+        let inputMultiplier = 1;
+        if (activeEvents.has('meal')) inputMultiplier = 2;
+        if (activeEvents.has('fasting')) inputMultiplier = 0.5;
 
         // Maintenance drain (exercise event)
         const maintenanceDrain = activeEvents.has('exercise') ? 3 / TICK_RATE : 0;
@@ -511,31 +526,59 @@ export const useGameStore = create<GameState>()(
         // Process organelles
         let newAtp = resources.atp;
         let newWaste = resources.waste;
+        let newRawProtein = resources.rawProtein;
         const updatedBuildings = new Map(buildings);
 
         if (resources.waste < WASTE_CAP) {
           for (const [id, building] of buildings) {
-            if (building.type !== 'mitochondria') continue;
+            if (building.type === 'mitochondria') {
+              const def = BUILDING_DEFS.mitochondria;
+              const connectedResources = connections.get(id) || new Set();
+              const hasGlucose = connectedResources.has('glucose');
+              const hasOxygen = connectedResources.has('oxygen');
+              const connected = hasGlucose && hasOxygen;
 
-            const def = BUILDING_DEFS.mitochondria;
-            const connectedResources = connections.get(id) || new Set();
-            const hasGlucose = connectedResources.has('glucose');
-            const hasOxygen = connectedResources.has('oxygen');
-            const connected = hasGlucose && hasOxygen;
+              if (building.isActive !== connected) {
+                updatedBuildings.set(id, { ...building, isActive: connected });
+              }
 
-            if (building.isActive !== connected) {
-              updatedBuildings.set(id, { ...building, isActive: connected });
-            }
+              if (connected) {
+                newAtp += def.production.atp;
+                newWaste += def.production.waste;
+              }
+            } else if (building.type === 'ribosome') {
+              const def = BUILDING_DEFS.ribosome;
+              const connectedResources = connections.get(id) || new Set();
+              const hasAminoAcid = connectedResources.has('aminoAcid');
+              const connected = hasAminoAcid;
 
-            if (connected) {
-              newAtp += def.production.atp;
-              newWaste += def.production.waste;
+              if (building.isActive !== connected) {
+                updatedBuildings.set(id, { ...building, isActive: connected });
+              }
+
+              if (connected) {
+                newRawProtein += def.production.rawProtein;
+                newWaste += def.production.waste;
+              }
             }
           }
         }
 
         // Apply maintenance drain
         newAtp = Math.max(0, newAtp - maintenanceDrain);
+
+        // Determine goal progress based on goal resource type
+        const goalResource = levelConfig.goal.resource;
+        let currentGoalProgress: number;
+        if (goalResource === 'atp') {
+          currentGoalProgress = newAtp;
+        } else if (goalResource === 'rawProtein') {
+          currentGoalProgress = newRawProtein;
+        } else {
+          currentGoalProgress = newAtp;
+        }
+
+        const isGoalMet = currentGoalProgress >= levelConfig.goal.amount;
 
         set({
           connections,
@@ -546,10 +589,11 @@ export const useGameStore = create<GameState>()(
           particles: newParticles,
           nextParticleId,
           buildings: updatedBuildings,
-          resources: { ...resources, atp: newAtp, waste: newWaste },
+          resources: { ...resources, atp: newAtp, waste: newWaste, rawProtein: newRawProtein },
           activeEvents,
-          goalProgress: newAtp,
-          goalMet: newAtp >= levelConfig.goal.amount,
+          goalProgress: currentGoalProgress,
+          goalMet: isGoalMet,
+          ...(isGoalMet ? { isRunning: false } : {}),
         });
       },
 
@@ -700,7 +744,7 @@ export const useGameStore = create<GameState>()(
         if (!buildingId) return false;
 
         const building = buildings.get(buildingId);
-        if (!building || building.type === 'mitochondria') return false;
+        if (!building || building.type === 'mitochondria' || building.type === 'ribosome') return false;
 
         const dirs: Direction[] = ['right', 'down', 'left', 'up'];
         const idx = dirs.indexOf(building.direction);
@@ -749,12 +793,9 @@ export const useGameStore = create<GameState>()(
         });
       },
 
-      isLevelUnlocked: (levelId) => {
-        const { levelStars } = get();
-        const index = WORLD_1_LEVELS.indexOf(levelId);
-        if (index === 0) return true;
-        const prevLevelId = WORLD_1_LEVELS[index - 1];
-        return (levelStars[prevLevelId] || 0) > 0;
+      isLevelUnlocked: (_levelId) => {
+        // All levels unlocked for testing
+        return true;
       },
 
       calculateStars: () => {
@@ -829,7 +870,7 @@ function traceFromPort(
     const building = buildings.get(buildingId);
     if (!building) continue;
 
-    if (building.type === 'mitochondria') {
+    if (building.type === 'mitochondria' || building.type === 'ribosome') {
       if (!reachable.includes(building.id)) {
         reachable.push(building.id);
       }
@@ -854,7 +895,7 @@ function traceFromPort(
 }
 
 function canReceiveFrom(building: BuildingState, sourcePos: GridPos): boolean {
-  if (building.type === 'mitochondria') return true;
+  if (building.type === 'mitochondria' || building.type === 'ribosome') return true;
   const inputs = getInputCells(building);
   return inputs.some((inp) => inp.x === sourcePos.x && inp.y === sourcePos.y);
 }
@@ -892,7 +933,7 @@ function tracePathsFromPort(
 
     const newPath = [...path, pos];
 
-    if (building.type === 'mitochondria') {
+    if (building.type === 'mitochondria' || building.type === 'ribosome') {
       results.push({ path: newPath, targetId: building.id });
       continue;
     }

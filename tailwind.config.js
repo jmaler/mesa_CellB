@@ -33,6 +33,11 @@ export default {
         'conveyor': '#556677',
         'splitter': '#00cccc',
         'merger': '#cc00cc',
+        'ribosome': '#6699ff',
+
+        // Extra resource colors
+        'amino-acid': '#66cc66',
+        'raw-protein': '#9966ff',
       },
       fontFamily: {
         sans: ['-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],

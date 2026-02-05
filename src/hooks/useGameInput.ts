@@ -92,6 +92,15 @@ export function useGameInput(stageRef: RefObject<any>) {
           if (availableBuildings[3]) setSelectedTool(availableBuildings[3]);
           break;
         case '5':
+          if (availableBuildings[4]) {
+            setSelectedTool(availableBuildings[4]);
+          } else {
+            setSelectedTool('delete');
+          }
+          break;
+        case '6':
+          setSelectedTool('delete');
+          break;
         case 'd':
         case 'D':
           setSelectedTool('delete');
